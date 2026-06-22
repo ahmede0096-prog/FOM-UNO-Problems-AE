@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PracticeOS</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        orange: {
+                            50: '#fff7ed',
+                            100: '#ffedd5',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    </script>
+
+    <style>
+        :root {
+            /* Editorial palette — aligned with OnePass / PPOM-UNO-Summary */
+            --bg-main: #F4F1EA;          /* warm cream */
+            --bg-card: #FFFFFF;          /* surface */
+            --bg-card-subtle: #F4F1EA;
+            --bg-hover: #ECE6D8;
+            --bg-selected: #F8E5D8;      /* accent tint */
+            --text-primary: #1a1a1a;
+            --text-secondary: #666666;
+            --border-color: #E0D8C8;
+            --border-accent: #D97757;
+            --accent-color: #D97757;     /* terracotta */
+            --accent-hover: #C9684A;
+            --accent-text: #D97757;
+            --correct-bg: #e8f0dc;
+            --correct-border: #6a8a1a;
+            --correct-text: #4d6712;
+            --incorrect-bg: #f5dcd9;
+            --incorrect-border: #c0392b;
+            --incorrect-text: #962b1f;
+            --shadow-sm: 0 1px 2px 0 rgb(26 26 26 / 0.04);
+            --shadow-md: 0 4px 6px -1px rgb(26 26 26 / 0.06), 0 2px 4px -2px rgb(26 26 26 / 0.04);
+            --shadow-lg: 0 10px 15px -3px rgb(26 26 26 / 0.08), 0 4px 6px -4px rgb(26 26 26 / 0.04);
+            --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+        }
+
+        .dark-mode {
+            --bg-main: #1A1410;
+            --bg-card: #231E18;
+            --bg-card-subtle: #1A1410;
+            --bg-hover: #2E2620;
+            --bg-selected: #3A2E26;
+            --text-primary: #E8E0D4;
+            --text-secondary: #9A8E7A;
+            --border-color: #352E26;
+            --border-accent: #E8956D;
+            --accent-color: #E8956D;
+            --accent-hover: #D97757;
+            --accent-text: #E8956D;
+            --correct-bg: #231E18;
+            --correct-border: #9bb04a;
+            --correct-text: #c4d97a;
+            --incorrect-bg: #231E18;
+            --incorrect-border: #d96a5c;
+            --incorrect-text: #f0998c;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .subtle-card {
+            background-color: var(--bg-card-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: white;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--bg-hover);
+            border-color: var(--text-secondary);
+        }
+
+        .tab-btn {
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-active {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+        }
+
+        .option-btn {
+            background-color: var(--bg-card);
+            border: 2px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+        }
+
+        .option-btn:hover {
+            border-color: var(--accent-color);
+            background-color: var(--bg-hover);
+        }
+
+        .option-btn-selected {
+            border-color: var(--accent-color);
+            background-color: var(--bg-selected);
+            box-shadow: 0 0 0 2px var(--accent-color);
+        }
+
+        .option-btn-correct {
+            border-color: var(--correct-border);
+            background-color: var(--correct-bg);
+            color: var(--correct-text);
+        }
+
+        .option-btn-incorrect {
+            border-color: var(--incorrect-border);
+            background-color: var(--incorrect-bg);
+            color: var(--incorrect-text);
+        }
+
+        .explanation {
+            display: none;
+            background-color: var(--bg-card-subtle);
+            border-left: 4px solid var(--accent-color);
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        .explanation-correct {
+            background-color: var(--correct-bg);
+            border-left-color: var(--correct-border);
+            color: var(--correct-text);
+        }
+
+        .explanation-incorrect {
+            background-color: var(--incorrect-bg);
+            border-left-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+        }
+
+        .q-grid-btn {
+            width: 100%;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-secondary);
+        }
+
+        .q-grid-btn:hover {
+            border-color: var(--accent-color);
+            transform: scale(1.05);
+        }
+
+        .q-grid-btn-current {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--bg-selected);
+            color: var(--accent-text);
+        }
+
+        .q-grid-btn-correct {
+            font-weight: 700;
+        }
+
+        .q-grid-btn-flagged {
+            background-color: #f97316 !important;
+            border-color: #ea580c !important;
+            color: white !important;
+        }
+
+        .week-dropdown-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            transform-origin: top;
+            animation: dropdownFadeIn 0.2s ease-out forwards;
+            position: absolute;
+            z-index: 50;
+            min-width: 220px;
+            margin-top: 0.5rem;
+        }
+
+        .week-toggle-btn {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-family: var(--font-body);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            padding: 0.4rem 0.75rem;
+            border-radius: 999px;
+            transition: all 0.2s;
+            display: flex;
+        }
+
+        .week-toggle-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--text-primary);
+        }
+    </style>
+    <link rel="stylesheet" href="enhancements.css">
+</head>
+
+<body class="antialiased min-h-screen pb-12">
+    <script>
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.add('dark-mode');
+        }
+    </script>
+
+    <div id="app-container" class="container mx-auto max-w-[1600px] p-4 lg:p-8">
+
+        <nav class="page-masthead">
+            <div class="page-masthead-left">
+                <div class="masthead">
+                    <span class="masthead-vol" id="nav-masthead-vol">Vol. I &middot; Medical Sciences</span>
+                    <div class="masthead-wordmark">Practice<em>OS</em></div>
+                </div>
+
+                <div class="page-masthead-divider"></div>
+
+                <button id="open-toc-btn" class="nav-toc-btn">
+                    Table of Contents
+                </button>
+
+                <button id="change-section-btn" class="nav-toc-btn hidden" style="text-decoration-color: var(--text-secondary);">
+                    Change Section
+                </button>
+
+                <div id="test-selector-nav" class="hidden"></div>
+            </div>
+
+            <div class="page-masthead-right">
+                <button id="flashcard-mode-btn" class="hidden"></button>
+                <button id="time-attack-btn" class="hidden"></button>
+                <button id="master-review-btn" class="hidden"></button>
+                <button id="shortcuts-help-btn" class="masthead-icon-btn" title="Keyboard Shortcuts">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z">
+                        </path>
+                    </svg>
+                </button>
+                <button id="dark-mode-toggle" class="masthead-icon-btn">
+                    <svg id="theme-icon-light" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z">
+                        </path>
+                    </svg>
+                    <svg id="theme-icon-dark" class="w-5 h-5 hidden" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+        </nav>
+
+        <div class="page-grid">
+
+            <aside class="page-sidebar">
+                <div>
+                    <div class="sidebar-section-eyebrow">Study Modes</div>
+                    <ul class="editorial-mode-list">
+                        <li class="editorial-mode-item">
+                            <button id="flashcard-mode-btn-sidebar" class="editorial-mode-btn">
+                                <span class="editorial-mode-name">Flashcards</span>
+                                <span class="editorial-mode-desc">One question at a time, no clock.</span>
+                            </button>
+                        </li>
+                        <li class="editorial-mode-item">
+                            <button id="time-attack-btn-sidebar" class="editorial-mode-btn">
+                                <span class="editorial-mode-name">Time Attack</span>
+                                <span class="editorial-mode-desc">Eight minutes &middot; rapid recall.</span>
+                            </button>
+                        </li>
+                        <li class="editorial-mode-item">
+                            <button id="master-review-btn-sidebar" class="editorial-mode-btn">
+                                <span class="editorial-mode-name">Master Review</span>
+                                <span class="editorial-mode-desc" id="master-review-desc">Twenty random questions from your current section.</span>
+                            </button>
+                        </li>
+                        <li class="editorial-mode-item hidden" id="global-review-li">
+                            <button id="global-review-btn-sidebar" class="editorial-mode-btn">
+                                <span class="editorial-mode-name">Review Pool <span style="color: var(--accent-color); font-weight: 700;">(<span id="global-review-count">0</span>)</span></span>
+                                <span class="editorial-mode-desc">Everything you flagged or missed.</span>
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="sidebar-section-eyebrow" style="margin-top: 1.75rem;">Time Elapsed</div>
+                    <div class="text-center mb-2">
+                        <div id="timer-display"
+                             class="font-mono tracking-tighter"
+                             style="font-size: 2.25rem; font-weight: 600; color: var(--accent-color); font-variant-numeric: tabular-nums;">
+                            00:00
+                        </div>
+                        <div class="flex justify-center gap-4 mt-2">
+                            <button id="timer-start-btn" class="summary-action-link">Start</button>
+                            <button id="timer-pause-btn" class="hidden summary-action-link">Pause</button>
+                        </div>
+                    </div>
+
+                    <div id="live-stats-bar" style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px dotted var(--border-color);">
+                        <div class="flex justify-between text-xs"
+                             style="font-family: var(--font-body); color: var(--text-secondary); font-variant-numeric: tabular-nums; letter-spacing: 0.03em;">
+                            <span id="stats-answered">0 / 0 answered</span>
+                            <span id="stats-accuracy" style="color: var(--accent-color); font-weight: 600;">0% accuracy</span>
+                        </div>
+                        <div class="mt-2" style="height: 2px; background-color: var(--border-color); overflow: hidden;">
+                            <div id="stats-progress-fill"
+                                 style="width: 0%; height: 100%; background-color: var(--accent-color); transition: width 0.5s ease-out;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sidebar-section-eyebrow" style="margin-top: 1.75rem;">Question Navigator</div>
+                    <div id="question-grid" class="grid grid-cols-5 gap-2 mb-4"></div>
+
+                    <div class="flex flex-wrap gap-x-3 gap-y-1 mb-6"
+                         style="font-family: var(--font-body); font-size: 0.7rem; color: var(--text-secondary);">
+                        <span class="flex items-center"><span style="width:6px; height:6px; border-radius:50%; background:var(--border-color); margin-right:0.4rem;"></span>Unanswered</span>
+                        <span class="flex items-center"><span style="width:6px; height:6px; border-radius:50%; background:var(--correct-border); margin-right:0.4rem;"></span>Correct</span>
+                        <span class="flex items-center"><span style="width:6px; height:6px; border-radius:50%; background:var(--incorrect-border); margin-right:0.4rem;"></span>Incorrect</span>
+                        <span class="flex items-center"><span style="width:6px; height:6px; border-radius:50%; background:#eab308; margin-right:0.4rem;"></span>Flagged</span>
+                    </div>
+
+                    <button id="finish-test-btn"
+                            class="w-full disabled:opacity-30 disabled:cursor-not-allowed"
+                            style="font-family: var(--font-body); font-size: 0.75rem; font-weight: 700;
+                                   text-transform: uppercase; letter-spacing: 0.2em;
+                                   color: var(--incorrect-text); background: transparent;
+                                   border: 1px solid var(--incorrect-border); border-radius: 0;
+                                   padding: 0.85rem 0; cursor: pointer; transition: all 0.15s ease;">
+                        Finish &amp; Grade
+                    </button>
+                    <button id="reset-progress-btn"
+                            class="w-full mt-3 text-center"
+                            style="font-family: var(--font-body); font-size: 0.7rem;
+                                   color: var(--text-secondary); background: transparent; border: 0;
+                                   text-transform: uppercase; letter-spacing: 0.18em;
+                                   padding: 0.25rem 0; cursor: pointer;">
+                        Reset Progress
+                    </button>
+                </div>
+            </aside>
+
+            <main class="page-main">
+                <div class="min-h-[600px] flex flex-col">
+                    <header class="page-main-header">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h1 id="exam-title" class="editorial-display" style="font-size: 2rem; margin-bottom: 0.25rem;">Practice Exam</h1>
+                                <p id="exam-subtitle" class="text-secondary text-sm" style="font-family: var(--font-editorial-display); font-style: italic;">Medical Sciences</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-6 mt-6 items-center">
+                            <button id="tab-test" class="tab-btn tab-active pb-2 px-1">Practice Test</button>
+                            <button id="tab-summary" class="tab-btn pb-2 px-1 disabled:opacity-30" disabled>Performance
+                                Summary</button>
+                            <button id="pearlbook-btn" class="nav-toc-btn ml-auto hidden md:inline-block">
+                                The Pearlbook
+                            </button>
+                        </div>
+                    </header>
+
+                    <div id="main-content-area" class="p-6 lg:p-8 flex-grow">
+                        <div id="test-view" class="animate-fade-in">
+                            <div class="progress-container mb-6">
+                                <div id="exam-progress-bar" class="progress-bar"></div>
+                            </div>
+                            <div id="question-header" class="flex justify-between items-baseline mb-8">
+                                <span id="question-counter" class="eyebrow" style="display:inline-block;">Question 1</span>
+                                <button id="flag-question-btn" class="flag-link">
+                                    <span id="flag-btn-text">Flag for review</span>
+                                </button>
+                            </div>
+
+                            <div id="question-container" class="max-w-5xl mx-auto"></div>
+
+                            <!-- Flashcard Container (Hidden by default) -->
+                            <div id="flashcard-container"
+                                class="max-w-3xl mx-auto hidden perspective-1000 h-[500px] cursor-pointer group">
+                                <div id="flashcard-inner"
+                                    class="relative w-full h-full transition-transform duration-700 transform-style-3d">
+                                    <!-- Front -->
+                                    <div
+                                        class="flashcard-front absolute w-full h-full backface-hidden card p-8 flex flex-col justify-center items-center text-center rounded-2xl shadow-xl border-2 border-transparent hover:border-accent">
+                                        <div class="text-xs font-bold uppercase tracking-wider text-secondary mb-4">
+                                            Question</div>
+                                        <div id="flashcard-front-content" class="text-xl font-medium leading-relaxed">
+                                        </div>
+                                        <div class="mt-8 text-sm text-accent font-semibold animate-pulse">Click to Flip
+                                            ↻</div>
+                                    </div>
+
+                                    <!-- Back -->
+                                    <div
+                                        class="flashcard-back absolute w-full h-full backface-hidden rotate-y-180 card p-8 flex flex-col rounded-2xl shadow-xl overflow-y-auto">
+                                        <div class="text-xs font-bold uppercase tracking-wider text-green-600 mb-2">
+                                            Answer</div>
+                                        <div id="flashcard-back-answer" class="text-lg font-bold mb-6 text-green-700">
+                                        </div>
+
+                                        <div class="w-full h-px bg-gray-200 dark:bg-gray-700 mb-6"></div>
+
+
+                                        <div id="flashcard-back-explanation"
+                                            class="text-base text-secondary leading-relaxed"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="slide-display-container" class="visual-aid-frame hidden">
+                                <span class="eyebrow" style="margin-bottom: 0.5rem;">Visual Aid</span>
+                                <div id="slide-image-placeholder"></div>
+                            </div>
+
+                            <div id="navigation-container"
+                                class="mt-12 flex justify-between items-center pt-8 border-t border-default"></div>
+                        </div>
+
+                        <div id="summary-view" class="hidden animate-fade-in">
+                            <div id="summary-dashboard" class="editorial-summary">
+                                <header class="summary-masthead">
+                                    <span class="eyebrow">Vol. I &middot; Performance Review</span>
+                                    <h2 class="editorial-display" style="font-size: 2.75rem; margin-top: 0.5rem;">
+                                        Exam Completed
+                                    </h2>
+                                    <p class="editorial" style="font-style: italic; color: var(--text-secondary); margin-top: 0.5rem;">
+                                        A brief reading of where you stood today.
+                                    </p>
+                                </header>
+
+                                <div class="summary-score-row">
+                                    <div>
+                                        <span class="eyebrow">Total Score</span>
+                                        <div class="summary-score-numeral" id="final-percentage"></div>
+                                    </div>
+                                    <div style="align-self: end; padding-bottom: 0.5rem;">
+                                        <div class="summary-score-fraction" id="final-score"></div>
+                                    </div>
+                                </div>
+
+                                <h3 class="editorial-h2" id="summary-weakest-heading" style="display:none;">
+                                    Areas for Review
+                                </h3>
+                                <ul class="summary-stat-list" id="summary-weakest"></ul>
+
+                                <h3 class="editorial-h2" id="summary-strongest-heading" style="display:none;">
+                                    Strongest Areas
+                                </h3>
+                                <ul class="summary-stat-list" id="summary-strongest"></ul>
+
+                                <hr class="editorial-rule">
+
+                                <div class="summary-actions">
+                                    <button id="view-all-btn" class="summary-action-link">
+                                        Review All Questions
+                                    </button>
+                                    <button id="view-incorrect-btn" class="summary-action-link is-primary">
+                                        Review Incorrect Only
+                                    </button>
+                                </div>
+
+                                <div class="end-mark">End of Review</div>
+                            </div>
+
+                            <div id="detailed-review-view" class="hidden editorial-summary" style="max-width: 56rem; margin: 0 auto;">
+                                <button id="back-to-summary-btn" class="summary-action-link" style="margin-bottom: 2rem;">
+                                    &larr; Back to Summary
+                                </button>
+                                <div id="detailed-questions-container"></div>
+                                <div class="end-mark">End of Review</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <div id="finish-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div id="modal-backdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
+        <div id="modal-content" class="editorial-modal-content z-10">
+            <div class="text-center" style="padding-bottom: 2rem;">
+                <span class="eyebrow" style="margin-bottom: 0.75rem;">Closing Argument</span>
+                <h3 class="editorial-display" style="font-size: 2.25rem; margin: 0.4rem 0 0.6rem;">Finish exam?</h3>
+                <p id="modal-text" class="editorial" style="font-style: italic; color: var(--text-secondary);">
+                    Are you sure you want to finish?
+                </p>
+            </div>
+            <hr class="editorial-rule" style="margin: 0 0 2rem;">
+            <div class="flex gap-6 justify-center">
+                <button id="modal-cancel-btn" class="summary-action-link">Cancel</button>
+                <button id="modal-confirm-btn" class="summary-action-link is-primary">Finish Exam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PEARLBOOK MODAL -->
+    <div id="pearlbook-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div id="pearlbook-backdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity"></div>
+        <div
+            class="card shadow-2xl w-full max-w-4xl h-[85vh] z-10 flex flex-col rounded-2xl overflow-hidden glass-panel">
+            <div class="pearlbook-masthead flex justify-between items-start">
+                <div>
+                    <span class="eyebrow">Pull-out &middot; High-Yield Reader</span>
+                    <h2 class="pearlbook-title">The Pearlbook</h2>
+                    <p class="pearlbook-tagline">A short reading of the takeaways that matter.</p>
+                </div>
+                <button id="close-pearlbook-btn"
+                    class="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition flex-shrink-0">
+                    <svg class="w-6 h-6 text-secondary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12">
+                        </path>
+                    </svg>
+                </button>
+            </div>
+            <div id="pearlbook-content" class="flex-1 overflow-y-auto p-8" style="background-color: var(--bg-card-subtle);">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLE OF CONTENTS MODAL -->
+    <div id="toc-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div id="toc-backdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity"></div>
+        <div class="toc-frame shadow-2xl w-full max-w-6xl h-[88vh] z-10 flex flex-col rounded-2xl overflow-hidden">
+            <div class="toc-masthead">
+                <div class="flex justify-between items-start gap-4">
+                    <div>
+                        <button id="toc-back-btn" class="toc-back">&larr; All Sections</button>
+                        <span class="eyebrow" id="toc-eyebrow"></span>
+                        <h2 class="toc-title" id="toc-title">Table of Contents</h2>
+                        <p class="toc-tagline" id="toc-tagline">Choose a section.</p>
+                    </div>
+                    <button id="close-toc-btn" class="masthead-icon-btn" style="flex-shrink: 0;">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <div class="toc-search-wrap">
+                    <input id="toc-search" type="search" placeholder="Search lectures&hellip;"
+                           autocomplete="off" spellcheck="false" />
+                </div>
+            </div>
+            <div id="toc-content" class="flex-1 overflow-y-auto"
+                 style="background-color: var(--bg-card-subtle); padding: 2rem 2.5rem 3rem;">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- KEYBOARD SHORTCUTS MODAL -->
+    <div id="shortcuts-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div id="shortcuts-backdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity"></div>
+        <div class="editorial-modal-content z-10" style="max-width: 36rem;">
+            <div class="flex justify-between items-start" style="margin-bottom: 2rem;">
+                <div>
+                    <span class="eyebrow">Marginalia</span>
+                    <h2 class="editorial-display" style="font-size: 2rem; margin-top: 0.4rem;">Keyboard Shortcuts</h2>
+                </div>
+                <button id="close-shortcuts-btn" class="masthead-icon-btn" style="flex-shrink:0;">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <ul class="shortcut-list">
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">/</kbd></span><span class="shortcut-desc">Open Table of Contents</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">G</kbd></span><span class="shortcut-desc">Change section</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">&larr;</kbd><kbd class="shortcut-key">&rarr;</kbd></span><span class="shortcut-desc">Navigate questions</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">Enter</kbd></span><span class="shortcut-desc">Submit answer</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">1</kbd>&ndash;<kbd class="shortcut-key">5</kbd></span><span class="shortcut-desc">Select option</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">A</kbd>&ndash;<kbd class="shortcut-key">E</kbd></span><span class="shortcut-desc">Select option</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">F</kbd></span><span class="shortcut-desc">Flag for review</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">P</kbd></span><span class="shortcut-desc">Pause / resume timer</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">Right-click</kbd></span><span class="shortcut-desc">Strike through an option</span></li>
+                <li class="shortcut-row"><span class="shortcut-keys"><kbd class="shortcut-key">Click&nbsp;+&nbsp;drag</kbd></span><span class="shortcut-desc">Highlight text</span></li>
+            </ul>
+            <p class="end-mark" style="margin-top: 2rem;">Press <kbd class="shortcut-key">?</kbd> to toggle</p>
+        </div>
+    </div>
+
+    <!-- Load only the Test_L*.js files (46 files - optimized from 90+) -->
+    <script src="Test_L1a.js?v=1771623841390"></script>
+    <script src="Test_L1b.js?v=1771623841390"></script>
+    <script src="Test_L2.js?v=1771623841390"></script>
+    <script src="Test_L3.js?v=1771623841390"></script>
+    <script src="Test_L4.js?v=1771623841390"></script>
+    <script src="Test_L5.js?v=1771623841390"></script>
+    <script src="Test_L6.js?v=1771623841390"></script>
+    <script src="Test_L7.js?v=1771623841390"></script>
+    <script src="Test_L8.js?v=1771623841390"></script>
+    <script src="Test_L9.js?v=1771623841390"></script>
+    <script src="Test_L10.js?v=1771623841390"></script>
+    <script src="Test_L11.js?v=1771623841390"></script>
+    <script src="Test_L12.js?v=1771623841390"></script>
+    <script src="Test_L13.js?v=1771623841390"></script>
+    <script src="Test_L15.js?v=1771623841390"></script>
+    <script src="Test_L16.js?v=1771623841390"></script>
+    <script src="Test_L17.js?v=1771623841390"></script>
+    <script src="Test_L18.js?v=1771623841390"></script>
+    <script src="Test_L19.js?v=1771623841390"></script>
+    <script src="Test_L20.js?v=1771623841390"></script>
+    <script src="Test_L21.js?v=1771623841390"></script>
+    <script src="Test_L22.js?v=1771623841390"></script>
+    <script src="Test_L23.js?v=1771623841390"></script>
+    <script src="Test_L24.js?v=1771623841390"></script>
+    <script src="Test_L25.js?v=1771623841390"></script>
+    <script src="Test_L26.js?v=1771623841390"></script>
+    <script src="Test_L27.js?v=1771623841390"></script>
+    <script src="Test_L28.js?v=1771623841390"></script>
+    <script src="Test_L29.js?v=1771623841390"></script>
+    <script src="Test_L30.js?v=1771623841390"></script>
+    <script src="Test_L31.js?v=1771623841390"></script>
+    <script src="Test_L32.js?v=1771623841390"></script>
+    <script src="Test_L33.js?v=1771623841390"></script>
+    <script src="Test_L34.js?v=1771623841390"></script>
+    <script src="Test_L35.js?v=1771623841390"></script>
+    <script src="Test_L36.js?v=1771623841390"></script>
+    <script src="Test_L37.js?v=1771623841390"></script>
+    <script src="Test_L38.js?v=1771623841390"></script>
+    <script src="Test_L39.js?v=1771623841390"></script>
+    <script src="Test_L40.js?v=1771623841390"></script>
+    <script src="Test_L41.js?v=1771623841390"></script>
+    <script src="Test_L42.js?v=1771623841390"></script>
+    <script src="Test_L43.js?v=1771623841390"></script>
+    <script src="Test_L44.js?v=1771623841390"></script>
+    <script src="Test_L45.js?v=1771623841390"></script>
+    <script src="Test_L46.js?v=1771623841390"></script>
+    <script src="Test_L48.js?v=1771623841390"></script>
+    <script src="Test_L49.js?v=1771623841390"></script>
+    <script src="Test_L50.js?v=1771623841390"></script>
+    <script src="Test_L51.js?v=1771623841390"></script>
+    <script src="Test_L52.js?v=1771623841390"></script>
+    <script src="Test_L53.js?v=1771623841390"></script>
+    <script src="Test_L54.js?v=1771623841390"></script>
+    <script src="Test_L55.js?v=1771623841390"></script>
+    <script src="Test_L56.js?v=1771623841390"></script>
+    <script src="Test_L57.js?v=1771623841390"></script>
+    <script src="Test_L58.js?v=1771623841390"></script>
+    <script src="Test_L59.js?v=1771623841390"></script>
+    <script src="Test_L60.js?v=1771623841390"></script>
+    <script src="Test_L61.js?v=1771623841390"></script>
+    <script src="Test_L62.js?v=1771623841390"></script>
+    <script src="Test_L63.js?v=1771623841390"></script>
+    <script src="Test_L64.js?v=1771623841390"></script>
+    <script src="Test_L65.js?v=1771623841390"></script>
+    <script src="Test_L66.js?v=1771623841390"></script>
+    <script src="Test_L67.js?v=1771623841390"></script>
+    <script src="Test_L123.js?v=1771623841390"></script>
+    <script src="Test_L124.js?v=1771623841390"></script>
+    <script src="Test_L125.js"></script>
+    <script src="Test_L68.js?v=1771623841390"></script>
+    <script src="Test_Cumulative_Week6.js?v=1771623841390"></script>
+    <script src="Test_L69.js?v=1771623841390"></script>
+    <script src="Test_L70.js?v=1771623841390"></script>
+    <script src="Test_L71.js?v=1771623841390"></script>
+    <script src="Test_L72.js?v=1771623841390"></script>
+    <script src="Test_L73.js?v=1771623841390"></script>
+    <script src="Test_L74.js?v=1771623841390"></script>
+    <script src="Test_L75.js?v=1771623841390"></script>
+    <script src="Test_L76.js?v=1771623841390"></script>
+    <script src="Test_L77.js?v=1771623841390"></script>
+    <script src="Test_L78.js?v=1771623841390"></script>
+    <script src="Test_L79.js?v=1771623841390"></script>
+    <script src="Test_L80.js?v=1771623841390"></script>
+    <script src="Test_L81.js?v=1771623841390"></script>
+    <script src="Test_L82.js?v=1771623841390"></script>
+    <script src="Test_L83.js?v=1771623841390"></script>
+    <script src="Test_L84.js?v=1771623841390"></script>
+    <script src="Test_L86.js"></script>
+    <script src="Test_L87.js"></script>
+    <script src="Test_L88.js"></script>
+    <script src="Test_L89.js"></script>
+    <script src="Test_L90.js"></script>
+    <script src="Test_L91.js"></script>
+    <script src="Test_L92.js"></script>
+    <script src="Test_L93.js"></script>
+    <script src="Test_L94.js"></script>
+    <script src="Test_L95.js"></script>
+    <script src="Test_L96.js"></script>
+    <script src="Test_L98.js"></script>
+    <script src="Test_L99.js"></script>
+    <script src="Test_L100.js"></script>
+    <script src="Test_L101.js"></script>
+    <script src="Test_L102.js"></script>
+    <script src="Test_L103.js"></script>
+    <script src="Test_L104.js"></script>
+    <script src="Test_L105.js"></script>
+    <script src="Test_L106.js"></script>
+    <script src="Test_L107.js"></script>
+    <script src="Test_L108.js"></script>
+    <script src="Test_L109.js"></script>
+    <script src="Test_L110.js"></script>
+    <script src="Test_L111.js"></script>
+    <script src="Test_L112.js"></script>
+    <script src="Test_L113.js"></script>
+    <script src="Test_L114.js"></script>
+    <script src="Test_L115.js"></script>
+    <script src="Test_L116.js"></script>
+    <script src="Test_L117.js"></script>
+    <script src="Test_L118.js"></script>
+    <script src="Test_L119.js"></script>
+    <script src="Test_L120.js"></script>
+    <script src="Test_L121.js"></script>
+    <script src="Test_L126.js"></script>
+    <script src="Test_L127.js"></script>
+    <script src="Test_L128.js"></script>
+    <script src="Test_L129.js"></script>
+    <script src="Test_L130.js"></script>
+    <script src="Test_L131.js"></script>
+    <script src="Test_L132.js"></script>
+    <script src="Test_L133.js"></script>
+    <script src="Test_L134.js"></script>
+    <script src="Test_L135.js?v=fix"></script>
+    <script src="Test_L137.js"></script>
+    <script src="Test_L138.js"></script>
+    <script src="Test_L139.js"></script>
+    <script src="Test_L140.js"></script>
+    <script src="Test_L141.js"></script>
+    <script src="Test_L142.js"></script>
+    <script src="Test_L143.js"></script>
+    <script src="Test_L144.js"></script>
+    <script src="Test_L145.js"></script>
+    <script src="Test_L146.js?v=fix"></script>
+    <script src="Test_L147.js"></script>
+    <script src="Test_L149.js"></script>
+    <script src="Test_L150.js?v=2"></script>
+    <script src="Test_L151.js?v=2"></script>
+    <script src="Test_L151_Part2.js?v=2"></script>
+    <script src="Test_L152.js"></script>
+    <script src="Test_L152_Part2.js"></script>
+    <script src="Test_L153.js"></script>
+    <script src="Test_L154.js"></script>
+    <script src="Test_L154_Part2.js"></script>
+    <script src="Test_L155.js"></script>
+    <script src="Test_L155_Part2.js"></script>
+    <script src="Test_L156.js"></script>
+    <script src="Test_L157.js"></script>
+    <script src="Test_L158.js"></script>
+    <script src="Test_L159.js"></script>
+    <script src="Test_L170.js"></script>
+    <script src="Test_L161.js"></script>
+    <script src="Test_L162.js"></script>
+    <script src="Test_L163.js"></script>
+    <script src="Test_L164.js"></script>
+    <script src="Test_L165.js"></script>
+    <script src="Test_L166.js"></script>
+    <script src="Test_L166_Part2.js"></script>
+    <script src="Test_L167.js"></script>
+    <script src="Test_L168.js"></script>
+    <script src="Test_L169.js"></script>
+    <script src="Test_L172.js"></script>
+    <script src="Test_L173.js"></script>
+    <script src="Test_L174.js"></script>
+    <script src="Test_L175.js"></script>
+    <script src="Test_L176.js"></script>
+    <script src="Test_L177.js"></script>
+    <script src="Test_L178.js"></script>
+    <script src="Test_L179.js"></script>
+    <script src="Test_L180.js"></script>
+    <script src="Test_L181.js"></script>
+    <script src="Test_L182.js"></script>
+    <script src="Test_L184.js"></script>
+    <script src="Test_L185.js"></script>
+    <script src="Test_L186.js"></script>
+    <script src="Test_L187.js"></script>
+    <script src="Test_L188.js"></script>
+    <script src="Test_L189.js"></script>
+    <script src="Test_L190.js"></script>
+    <script src="Test_L191.js"></script>
+    <script src="Test_L192.js"></script>
+    <script src="Test_Pathoma_6_2.js"></script>
+    <script src="Test_Pathoma_6_3.js"></script>
+    <script src="Test_Pathoma_6_4.js"></script>
+    <script src="Test_Pathoma_6_5_7.js"></script>
+    <script src="Test_Cumulative_Wk12_15.js"></script>
+    <script src="Test_Cumulative_Week12.js"></script>
+    <script src="Test_Cumulative_Week13.js"></script>
+    <script src="Test_Cumulative_Week14.js"></script>
+    <script src="Test_Cumulative_Week17.js"></script>
+    <script src="Test_Cumulative_Week18.js"></script>
+    <script src="Test_Cumulative_Week19.js"></script>
+    <script src="Test_Cumulative_Week20.js"></script>
+    <script src="Test_Cumulative_Week7.js?v=1771623841390"></script>
+    <script src="Test_Cumulative_Wk6_8.js"></script>
+    <script src="Test_Cumulative_Wk6_9.js"></script>
+    <script src="scripts/pdf_mapping.js"></script>
+    <script src="config.js"></script>
+    <script src="app.js?v=8"></script>
+    <script src="scripts/welcome-screen.js"></script>
+</body>
+
+</html>
